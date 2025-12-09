@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Math Fluency Homework Generator</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -183,6 +184,13 @@
             <input type="number" id="maxNum" value="12" min="1" max="12">
         </div>
 
+        <div class="form-group">
+            <label>
+                <input type="checkbox" id="wholeNumbers" checked>
+                Division: Whole Numbers Only (unchecked allows decimals up to 2 places)
+            </label>
+        </div>
+
         <button onclick="generateWorksheet()">Generate Worksheet</button>
     </div>
 
@@ -207,20 +215,30 @@
             return { problems, answers };
         }
 
-        function generateDivision(min, max) {
+        function generateDivision(min, max, wholeOnly) {
             const problems = [];
             const answers = [];
             for (let i = 0; i < 25; i++) {
-                const divisor = getRandomInt(min, max);
-                const quotient = getRandomInt(min, max);
-                const dividend = divisor * quotient;
-                problems.push(`${dividend} ÷ ${divisor} = _____`);
-                answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${quotient}`);
+                if (wholeOnly) {
+                    // Whole numbers only - ensure divisor evenly divides dividend
+                    const divisor = getRandomInt(min, max);
+                    const quotient = getRandomInt(min, max);
+                    const dividend = divisor * quotient;
+                    problems.push(`${dividend} ÷ ${divisor} = _____`);
+                    answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${quotient}`);
+                } else {
+                    // Allow decimals up to 2 places
+                    const divisor = getRandomInt(min, max);
+                    const dividend = getRandomInt(min * 10, max * 10); // Larger range for more variety
+                    const result = Math.round((dividend / divisor) * 100) / 100; // Round to 2 decimals
+                    problems.push(`${dividend} ÷ ${divisor} = _____`);
+                    answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${result}`);
+                }
             }
             return { problems, answers };
         }
 
-        function generateMixed(min, max) {
+        function generateMixed(min, max, wholeOnly) {
             const problems = [];
             const answers = [];
             for (let i = 0; i < 25; i++) {
@@ -230,11 +248,19 @@
                     problems.push(`${a} × ${b} = _____`);
                     answers.push(`${i + 1}. ${a} × ${b} = ${a * b}`);
                 } else {
-                    const divisor = getRandomInt(min, max);
-                    const quotient = getRandomInt(min, max);
-                    const dividend = divisor * quotient;
-                    problems.push(`${dividend} ÷ ${divisor} = _____`);
-                    answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${quotient}`);
+                    if (wholeOnly) {
+                        const divisor = getRandomInt(min, max);
+                        const quotient = getRandomInt(min, max);
+                        const dividend = divisor * quotient;
+                        problems.push(`${dividend} ÷ ${divisor} = _____`);
+                        answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${quotient}`);
+                    } else {
+                        const divisor = getRandomInt(min, max);
+                        const dividend = getRandomInt(min * 10, max * 10);
+                        const result = Math.round((dividend / divisor) * 100) / 100;
+                        problems.push(`${dividend} ÷ ${divisor} = _____`);
+                        answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${result}`);
+                    }
                 }
             }
             return { problems, answers };
@@ -286,19 +312,38 @@
 
         function generateQRCode(text) {
             const qrDiv = document.createElement('div');
-            qrDiv.id = 'qrcode';
-            new QRCode(qrDiv, {
-                text: text,
-                width: 128,
-                height: 128
-            });
-            return qrDiv.innerHTML;
+            qrDiv.id = 'qrcode-temp';
+            document.body.appendChild(qrDiv);
+            
+            try {
+                new QRCode(qrDiv, {
+                    text: text,
+                    width: 128,
+                    height: 128
+                });
+                
+                // Wait for QR code to generate
+                setTimeout(() => {
+                    const qrHTML = qrDiv.innerHTML;
+                    document.body.removeChild(qrDiv);
+                }, 100);
+                
+                return qrDiv.innerHTML;
+            } catch (e) {
+                console.error('QR Code generation failed:', e);
+                document.body.removeChild(qrDiv);
+                return '<div style="width:128px;height:128px;border:2px solid #333;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;">Answer Key Available</div>';
+            }
         }
 
         function generateWorksheet() {
+            console.log('Generate button clicked');
             const day = document.getElementById('day').value;
             const min = parseInt(document.getElementById('minNum').value);
             const max = parseInt(document.getElementById('maxNum').value);
+            const wholeOnly = document.getElementById('wholeNumbers').checked;
+
+            console.log('Day:', day, 'Min:', min, 'Max:', max, 'Whole Only:', wholeOnly);
 
             if (min > max) {
                 alert('Minimum number cannot be greater than maximum number!');
@@ -320,7 +365,7 @@
                 answers = data.answers;
             } else if (day === 'tuesday') {
                 title = 'Division Practice';
-                const data = generateDivision(min, max);
+                const data = generateDivision(min, max, wholeOnly);
                 content = '<div class="problems-grid">';
                 data.problems.forEach((p, i) => {
                     content += `<div class="problem"><div class="problem-number">${i + 1}.</div><div>${p}</div></div>`;
@@ -329,7 +374,7 @@
                 answers = data.answers;
             } else if (day === 'wednesday') {
                 title = 'Mixed Practice';
-                const data = generateMixed(min, max);
+                const data = generateMixed(min, max, wholeOnly);
                 content = '<div class="problems-grid">';
                 data.problems.forEach((p, i) => {
                     content += `<div class="problem"><div class="problem-number">${i + 1}.</div><div>${p}</div></div>`;
@@ -343,8 +388,60 @@
                 answers = data.answers;
             }
 
-            const answerText = answers.join('\n');
-            const qrCode = generateQRCode(answerText);
+            console.log('Content generated, creating QR code');
+            
+            // Create compact answer format: just number and answer
+            let compactAnswers = [];
+            if (day === 'thursday') {
+                // For multiplication chart, just list the missing values
+                compactAnswers = answers; // Already in compact format
+            } else {
+                // For problems, extract just the answer part
+                compactAnswers = answers.map((a, i) => {
+                    const parts = a.split('=');
+                    if (parts.length === 2) {
+                        return `${i + 1}:${parts[1].trim()}`;
+                    }
+                    return a;
+                });
+            }
+            
+            const answerText = compactAnswers.join(',');
+            
+            // Create QR code
+            const qrContainer = document.createElement('div');
+            qrContainer.id = 'temp-qr';
+            document.body.appendChild(qrContainer);
+            
+            let qrHTML = '';
+            try {
+                new QRCode(qrContainer, {
+                    text: answerText,
+                    width: 128,
+                    height: 128,
+                    correctLevel: QRCode.CorrectLevel.L // Use lowest error correction for more data
+                });
+                qrHTML = qrContainer.innerHTML;
+            } catch (e) {
+                console.error('QR generation error:', e);
+                // If still too large, split into smaller chunks
+                try {
+                    // Try with even more compact format
+                    const ultraCompact = compactAnswers.join('');
+                    new QRCode(qrContainer, {
+                        text: ultraCompact,
+                        width: 128,
+                        height: 128,
+                        correctLevel: QRCode.CorrectLevel.L
+                    });
+                    qrHTML = qrContainer.innerHTML;
+                } catch (e2) {
+                    console.error('QR generation error (attempt 2):', e2);
+                    qrHTML = '<div style="width:128px;height:128px;border:2px solid #333;text-align:center;padding:30px;font-size:11px;">QR Code too large. See teacher.</div>';
+                }
+            }
+            
+            document.body.removeChild(qrContainer);
 
             const worksheet = document.getElementById('worksheet');
             worksheet.innerHTML = `
@@ -357,11 +454,12 @@
                 </div>
                 ${content}
                 <div class="qr-container">
-                    ${qrCode}
+                    ${qrHTML}
                     <div class="qr-label">Scan for answers</div>
                 </div>
             `;
 
+            console.log('Worksheet updated, showing it now');
             document.getElementById('setup').style.display = 'none';
             worksheet.style.display = 'block';
             document.getElementById('printBtn').style.display = 'block';
