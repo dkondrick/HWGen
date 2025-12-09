@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Fluency Homework Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .setup-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .worksheet {
+            display: none;
+            background: white;
+            width: 8.5in;
+            min-height: 11in;
+            margin: 0 auto;
+            padding: 0.5in;
+            box-sizing: border-box;
+        }
+        .worksheet-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        .worksheet-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0;
+        }
+        .name-date {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .name-date div {
+            border-bottom: 1px solid #333;
+            padding: 5px 50px;
+        }
+        .problems-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px 10px;
+            margin-top: 20px;
+        }
+        .problem {
+            text-align: center;
+            font-size: 18px;
+        }
+        .problem-number {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .multiplication-chart {
+            margin: 20px auto;
+            border-collapse: collapse;
+        }
+        .multiplication-chart td {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #333;
+            text-align: center;
+            font-size: 14px;
+        }
+        .multiplication-chart .header {
+            background: #e0e0e0;
+            font-weight: bold;
+        }
+        .multiplication-chart .missing {
+            background: #f9f9f9;
+        }
+        .qr-container {
+            position: absolute;
+            bottom: 0.5in;
+            right: 0.5in;
+        }
+        .qr-label {
+            text-align: center;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            z-index: 1000;
+        }
+        .print-button:hover {
+            background: #0b7dda;
+        }
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .print-button {
+                display: none;
+            }
+            .worksheet {
+                width: 100%;
+                min-height: 100vh;
+                page-break-after: always;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="setup" class="setup-container">
+        <h1>Math Fluency Homework Generator</h1>
+        
+        <div class="form-group">
+            <label for="day">Select Day:</label>
+            <select id="day">
+                <option value="monday">Monday - Multiplication</option>
+                <option value="tuesday">Tuesday - Division</option>
+                <option value="wednesday">Wednesday - Mixed</option>
+                <option value="thursday">Thursday - Multiplication Chart</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="minNum">Minimum Number:</label>
+            <input type="number" id="minNum" value="1" min="0" max="12">
+        </div>
+
+        <div class="form-group">
+            <label for="maxNum">Maximum Number:</label>
+            <input type="number" id="maxNum" value="12" min="1" max="12">
+        </div>
+
+        <button onclick="generateWorksheet()">Generate Worksheet</button>
+    </div>
+
+    <button id="printBtn" class="print-button" style="display: none;" onclick="window.print()">Print Worksheet</button>
+
+    <div id="worksheet" class="worksheet"></div>
+
+    <script>
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateMultiplication(min, max) {
+            const problems = [];
+            const answers = [];
+            for (let i = 0; i < 25; i++) {
+                const a = getRandomInt(min, max);
+                const b = getRandomInt(min, max);
+                problems.push(`${a} × ${b} = _____`);
+                answers.push(`${i + 1}. ${a} × ${b} = ${a * b}`);
+            }
+            return { problems, answers };
+        }
+
+        function generateDivision(min, max) {
+            const problems = [];
+            const answers = [];
+            for (let i = 0; i < 25; i++) {
+                const divisor = getRandomInt(min, max);
+                const quotient = getRandomInt(min, max);
+                const dividend = divisor * quotient;
+                problems.push(`${dividend} ÷ ${divisor} = _____`);
+                answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${quotient}`);
+            }
+            return { problems, answers };
+        }
+
+        function generateMixed(min, max) {
+            const problems = [];
+            const answers = [];
+            for (let i = 0; i < 25; i++) {
+                if (Math.random() < 0.5) {
+                    const a = getRandomInt(min, max);
+                    const b = getRandomInt(min, max);
+                    problems.push(`${a} × ${b} = _____`);
+                    answers.push(`${i + 1}. ${a} × ${b} = ${a * b}`);
+                } else {
+                    const divisor = getRandomInt(min, max);
+                    const quotient = getRandomInt(min, max);
+                    const dividend = divisor * quotient;
+                    problems.push(`${dividend} ÷ ${divisor} = _____`);
+                    answers.push(`${i + 1}. ${dividend} ÷ ${divisor} = ${quotient}`);
+                }
+            }
+            return { problems, answers };
+        }
+
+        function generateMultiplicationChart() {
+            const size = 12;
+            const missing = [];
+            const allCells = [];
+            
+            for (let i = 1; i <= size; i++) {
+                for (let j = 1; j <= size; j++) {
+                    allCells.push([i, j]);
+                }
+            }
+            
+            // Randomly select 40 cells to hide
+            for (let i = 0; i < 40; i++) {
+                const idx = getRandomInt(0, allCells.length - 1);
+                missing.push(allCells[idx]);
+                allCells.splice(idx, 1);
+            }
+
+            let html = '<table class="multiplication-chart">';
+            html += '<tr><td class="header">×</td>';
+            for (let i = 1; i <= size; i++) {
+                html += `<td class="header">${i}</td>`;
+            }
+            html += '</tr>';
+
+            const answers = [];
+            for (let i = 1; i <= size; i++) {
+                html += `<tr><td class="header">${i}</td>`;
+                for (let j = 1; j <= size; j++) {
+                    const isMissing = missing.some(([r, c]) => r === i && c === j);
+                    if (isMissing) {
+                        html += '<td class="missing"></td>';
+                        answers.push(`${i} × ${j} = ${i * j}`);
+                    } else {
+                        html += `<td>${i * j}</td>`;
+                    }
+                }
+                html += '</tr>';
+            }
+            html += '</table>';
+
+            return { html, answers };
+        }
+
+        function generateQRCode(text) {
+            const qrDiv = document.createElement('div');
+            qrDiv.id = 'qrcode';
+            new QRCode(qrDiv, {
+                text: text,
+                width: 128,
+                height: 128
+            });
+            return qrDiv.innerHTML;
+        }
+
+        function generateWorksheet() {
+            const day = document.getElementById('day').value;
+            const min = parseInt(document.getElementById('minNum').value);
+            const max = parseInt(document.getElementById('maxNum').value);
+
+            if (min > max) {
+                alert('Minimum number cannot be greater than maximum number!');
+                return;
+            }
+
+            let title = '';
+            let content = '';
+            let answers = [];
+
+            if (day === 'monday') {
+                title = 'Multiplication Practice';
+                const data = generateMultiplication(min, max);
+                content = '<div class="problems-grid">';
+                data.problems.forEach((p, i) => {
+                    content += `<div class="problem"><div class="problem-number">${i + 1}.</div><div>${p}</div></div>`;
+                });
+                content += '</div>';
+                answers = data.answers;
+            } else if (day === 'tuesday') {
+                title = 'Division Practice';
+                const data = generateDivision(min, max);
+                content = '<div class="problems-grid">';
+                data.problems.forEach((p, i) => {
+                    content += `<div class="problem"><div class="problem-number">${i + 1}.</div><div>${p}</div></div>`;
+                });
+                content += '</div>';
+                answers = data.answers;
+            } else if (day === 'wednesday') {
+                title = 'Mixed Practice';
+                const data = generateMixed(min, max);
+                content = '<div class="problems-grid">';
+                data.problems.forEach((p, i) => {
+                    content += `<div class="problem"><div class="problem-number">${i + 1}.</div><div>${p}</div></div>`;
+                });
+                content += '</div>';
+                answers = data.answers;
+            } else if (day === 'thursday') {
+                title = '12×12 Multiplication Chart';
+                const data = generateMultiplicationChart();
+                content = data.html;
+                answers = data.answers;
+            }
+
+            const answerText = answers.join('\n');
+            const qrCode = generateQRCode(answerText);
+
+            const worksheet = document.getElementById('worksheet');
+            worksheet.innerHTML = `
+                <div class="worksheet-header">
+                    <h2 class="worksheet-title">${title}</h2>
+                    <div class="name-date">
+                        <div>Name: ________________</div>
+                        <div>Date: ________________</div>
+                    </div>
+                </div>
+                ${content}
+                <div class="qr-container">
+                    ${qrCode}
+                    <div class="qr-label">Scan for answers</div>
+                </div>
+            `;
+
+            document.getElementById('setup').style.display = 'none';
+            worksheet.style.display = 'block';
+            document.getElementById('printBtn').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
